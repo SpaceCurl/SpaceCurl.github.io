@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fretboard Trainer</title>
+  <style>
+    body {
+      font-family: Arial;
+      text-align: center;
+      background: #111;
+      color: white;
+      padding: 20px;
+    }
+
+    h1 {
+      font-size: 28px;
+    }
+
+    .question {
+      font-size: 24px;
+      margin: 20px 0;
+    }
+
+    .timer {
+      font-size: 40px;
+      margin: 20px 0;
+    }
+
+    button {
+      font-size: 18px;
+      padding: 10px 20px;
+      margin: 10px;
+      border: none;
+      border-radius: 10px;
+      background: #4CAF50;
+      color: white;
+    }
+
+    button:active {
+      background: #2e7d32;
+    }
+  </style>
+</head>
+<body>
+
+<h1>🎸 Fretboard Trainer</h1>
+
+<div class="question" id="question">Press Start</div>
+<div class="timer" id="timer"></div>
+<div id="answer"></div>
+
+<button onclick="start()">Start</button>
+<button onclick="showAnswer()">Show Answer</button>
+
+<script>
+const strings = {
+  "Low E": ["E","F","F#","G","G#","A","A#","B","C","C#","D","D#"],
+  "A": ["A","A#","B","C","C#","D","D#","E","F","F#","G","G#"],
+  "D": ["D","D#","E","F","F#","G","G#","A","A#","B","C","C#"],
+  "G": ["G","G#","A","A#","B","C","C#","D","D#","E","F","F#"],
+  "B": ["B","C","C#","D","D#","E","F","F#","G","G#","A","A#"],
+  "High E": ["E","F","F#","G","G#","A","A#","B","C","C#","D","D#"]
+};
+
+const frequencies = {
+  "C":261.63,"C#":277.18,"D":293.66,"D#":311.13,
+  "E":329.63,"F":349.23,"F#":369.99,"G":392.00,
+  "G#":415.30,"A":440.00,"A#":466.16,"B":493.88
+};
+
+let currentString, currentNote;
+let timeLimit = 5;
+let timerInterval;
+
+function randomQuestion() {
+  const stringNames = Object.keys(strings);
+  currentString = stringNames[Math.floor(Math.random() * stringNames.length)];
+  const notes = strings[currentString];
+  currentNote = notes[Math.floor(Math.random() * notes.length)];
+}
+
+function findFrets() {
+  let result = [];
+  let notes = strings[currentString];
+  for (let i = 0; i <= 12; i++) {
+    if (notes[i % 12] === currentNote) {
+      result.push(i);
+    }
+  }
+  return result;
+}
+
+function playTone(freq) {
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const osc = ctx.createOscillator();
+  osc.type = "sine";
+  osc.frequency.value = freq;
+  osc.connect(ctx.destination);
+  osc.start();
+  setTimeout(() => {
+    osc.stop();
+    ctx.close();
+  }, 1000);
+}
+
+function countdown(seconds) {
+  let timeLeft = seconds;
+  document.getElementById("timer").innerText = timeLeft;
+
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    document.getElementById("timer").innerText = timeLeft;
+
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      document.getElementById("timer").innerText = "⏰";
+    }
+  }, 1000);
+}
+
+function start() {
+  document.getElementById("answer").innerText = "";
+  randomQuestion();
+
+  document.getElementById("question").innerText =
+    `Find ${currentNote} on ${currentString} string`;
+
+  playTone(frequencies[currentNote]);
+  countdown(timeLimit);
+}
+
+function showAnswer() {
+  const frets = findFrets();
+  document.getElementById("answer").innerText =
+    "Frets: " + frets.join(", ");
+}
+</script>
+
+</body>
+</html>
